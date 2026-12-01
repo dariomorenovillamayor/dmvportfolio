@@ -1,19 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  Flex,
-  Column,
-  Heading,
-  Text,
-  Card,
-  Button,
-  Icon,
-  Grid,
-  Tag,
-  Line
-} from "@once-ui-system/core";
-import { CursorEffect, Footer, LanguageToggle, ThemeToggle, useContact } from "@/components";
+import { useContact } from "@/components";
+import { ListingHero, Tabs, Listing, Block, Includes, Checks, PlanColumns, BookingCard, InfoCard, BookBar, Disclosure, Pulls, Closing } from "@/components/ui/Listing";
 import { getContent } from "../../resources/content";
 import { useLanguage } from "@/components/LanguageProvider";
 import { translations } from "../../resources/translations";
@@ -98,72 +87,39 @@ export default function FAQPage() {
 
   const currentPageContent = content[language as keyof typeof content];
 
+  const es = language === 'es';
+
+  const contact = () => openContact('consulta-general');
+
   return (
     <>
-      <CursorEffect />
-      <Flex as="main" horizontal="center" fillWidth>
-        <div className="main-container" style={{ maxWidth: '1100px', margin: '0 auto', width: '100%' }}>
-          <Column gap="xl" paddingY="40" horizontal="center" style={{ width: '100%' }}>
-            {/* Header */}
-            <Column gap="l" horizontal="center" style={{ textAlign: 'center' }}>
-              <Heading variant="display-strong-xl">{currentPageContent.title}</Heading>
-              <Text variant="display-default-l" onBackground="neutral-weak">{currentPageContent.subtitle}</Text>
-              <Text variant="body-default-l" onBackground="neutral-weak" wrap="balance" style={{ maxWidth: '800px', margin: '0 auto' }}>
-                {currentPageContent.description}
-              </Text>
-            </Column>
-
-            {/* FAQ Section */}
-            <Column gap="l">
-              <Grid columns="1" gap="l">
-                {currentPageContent.faqs.map((faq, index) => (
-                  <Card key={index} padding="xl" radius="l" border="neutral-alpha-weak" background="neutral-alpha-weak" className="service-card">
-                    <Column gap="l">
-                      <Flex gap="s" vertical="center">
-                        <span style={{ fontSize: '2.2em', marginRight: '8px' }}>❓</span>
-                        <Heading variant="heading-strong-m" style={{ color: 'var(--brand-400)', fontWeight: 600 }}>
-                          {faq.question}
-                        </Heading>
-                      </Flex>
-                      <Text variant="body-default-l" onBackground="neutral-weak" wrap="balance">
-                        {faq.answer}
-                      </Text>
-                    </Column>
-                  </Card>
-                ))}
-              </Grid>
-            </Column>
-
-            {/* Contact CTA */}
-            <Card padding="xl" radius="l" border="brand-alpha-medium" background="brand-weak">
-              <Column gap="l" horizontal="center">
-                <Heading variant="display-strong-m" style={{ textAlign: 'center' }}>{t.faqCtaTitle}</Heading>
-                <Text variant="body-default-l" onBackground="neutral-weak" style={{ textAlign: 'center' }} wrap="balance">
-                  {t.faqCtaSubtitle}
-                </Text>
-                <Flex gap="m" wrap>
-                  <Button
-                    onClick={() => openContact('consulta-general')}
-                    variant="primary"
-                    size="l"
-                    prefixIcon="email"
-                  >
-                    {t.contactButton}
-                  </Button>
-                  <Button
-                    href="/"
-                    variant="secondary"
-                    size="l"
-                    prefixIcon="arrowLeft"
-                  >
-                    {t.backButton}
-                  </Button>
-                </Flex>
-              </Column>
-            </Card>
-          </Column>
-        </div>
-      </Flex>
+      <ListingHero
+        title={currentPageContent.title}
+        subtitle={currentPageContent.subtitle}
+        description={currentPageContent.description}
+        homeLabel={es ? 'Inicio' : 'Home'}
+      />
+      <Listing
+        aside={
+          <InfoCard
+            label={es ? 'Contacto' : 'Contact'}
+            title={t.faqCtaTitle}
+            lines={[t.faqCtaSubtitle]}
+            ctaLabel={t.contactButton}
+            onContact={contact}
+          />
+        }
+      >
+        <Block id="faq" index={1} label={es ? 'Preguntas Frecuentes' : 'FAQ'}>
+          <Disclosure
+            items={currentPageContent.faqs.map((faq) => ({
+              title: faq.question,
+              body: <p className="dm-text">{faq.answer}</p>,
+            }))}
+          />
+        </Block>
+      </Listing>
+      <BookBar primary={t.faqCtaTitle} ctaLabel={es ? 'Contactar' : 'Contact'} onContact={contact} />
     </>
   );
-} 
+}

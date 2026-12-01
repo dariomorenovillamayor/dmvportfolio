@@ -4,9 +4,10 @@ import '@/resources/custom.css'
 
 import classNames from "classnames";
 
-import { Background, Column, Flex, Meta } from "@once-ui-system/core";
-import { Footer, Header, RouteGuard, Providers, CursorEffect, LanguageProvider, ContactProvider } from '@/components';
-import { baseURL, effects, fonts, style, dataStyle } from '@/resources';
+import { Meta } from "@once-ui-system/core";
+import { Footer, Header, RouteGuard, Providers, LanguageProvider, ContactProvider } from '@/components';
+import { Effects } from '@/components/ui/Effects';
+import { baseURL, fonts, style, dataStyle } from '@/resources';
 
 export async function generateMetadata() {
   return Meta.generate({
@@ -23,11 +24,9 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <Flex
+    <html
       suppressHydrationWarning
-      as="html"
       lang="es"
-      fillWidth
       className={classNames(
         fonts.heading.variable,
         fonts.body.variable,
@@ -43,6 +42,7 @@ export default async function RootLayout({
               (function() {
                 try {
                   const root = document.documentElement;
+                  root.classList.add('dm-js');
                   const defaultTheme = 'system';
                   
                   // Set defaults from config
@@ -76,6 +76,10 @@ export default async function RootLayout({
                   const savedTheme = localStorage.getItem('data-theme');
                   const resolvedTheme = resolveTheme(savedTheme);
                   root.setAttribute('data-theme', resolvedTheme);
+                  var tc = document.createElement('meta');
+                  tc.name = 'theme-color';
+                  tc.content = resolvedTheme === 'dark' ? '#0e100d' : '#f4f1e8';
+                  document.head.appendChild(tc);
                   
                   // Apply any saved style overrides
                   const styleKeys = Object.keys(config);
@@ -97,65 +101,19 @@ export default async function RootLayout({
       <Providers>
         <LanguageProvider>
           <ContactProvider>
-            <Column as="body" background="page" fillWidth style={{minHeight: "100vh"}} margin="0" padding="0" horizontal="center">
-              <CursorEffect />
+            <body className="dm-body" suppressHydrationWarning>
+              <Effects />
               <Header />
-              <Background
-                position="fixed"
-                mask={{
-                  x: effects.mask.x,
-                  y: effects.mask.y,
-                  radius: effects.mask.radius,
-                  cursor: effects.mask.cursor,
-                }}
-                gradient={{
-                  display: effects.gradient.display,
-                  opacity: effects.gradient.opacity as any,
-                  x: effects.gradient.x as any,
-                  y: effects.gradient.y as any,
-                  width: effects.gradient.width as any,
-                  height: effects.gradient.height as any,
-                  tilt: effects.gradient.tilt as any,
-                  colorStart: '#b2c47a',
-                  colorEnd: '#ffffff',
-                }}
-                dots={{
-                  display: effects.dots.display,
-                  opacity: effects.dots.opacity as any,
-                  size: effects.dots.size as any,
-                  color: effects.dots.color,
-                }}
-                grid={{
-                  display: effects.grid.display,
-                  opacity: effects.grid.opacity as any,
-                  color: effects.grid.color,
-                  width: effects.grid.width,
-                  height: effects.grid.height,
-                }}
-                lines={{
-                  display: effects.lines.display,
-                  opacity: effects.lines.opacity as any,
-                  size: effects.lines.size as any,
-                  thickness: effects.lines.thickness,
-                  angle: effects.lines.angle,
-                  color: effects.lines.color,
-                }}
-              />
-              <Flex
-                as="main"
-                flex={1}
-                fillWidth
-                horizontal="center"
-              >
+              <main className="dm-main">
                 <RouteGuard>
                   {children}
                 </RouteGuard>
-              </Flex>
+              </main>
               <Footer/>
-            </Column>
+            </body>
           </ContactProvider>
         </LanguageProvider>
       </Providers>
-    </Flex>
+    </html>
   );
 }

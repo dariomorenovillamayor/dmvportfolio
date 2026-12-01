@@ -1,48 +1,37 @@
-import { Flex, IconButton, SmartLink, Text } from "@once-ui-system/core";
 import { person, social } from "@/resources";
-import styles from "./Footer.module.scss";
+import { DmIcon, type DmIconName } from "./ui/icons";
 
 export const Footer = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <Flex
-      as="footer"
-      fillWidth
-      padding="8"
-      horizontal="center"
-      mobileDirection="column"
-    >
-      <Flex
-        className={styles.mobile}
-        maxWidth="m"
-        paddingY="8"
-        paddingX="16"
-        gap="16"
-        horizontal="space-between"
-        vertical="center"
-      >
-        <Text variant="body-default-s" onBackground="neutral-strong">
-          <Text onBackground="neutral-weak">© {currentYear} /</Text>
-          <Text paddingX="4">{person.name}</Text>
-        </Text>
-        <Flex gap="16">
-          {social.map(
-            (item) =>
-              item.link && (
-                <IconButton
-                  key={item.name}
-                  href={item.link}
-                  icon={item.icon}
-                  tooltip={item.name}
-                  size="s"
-                  variant="ghost"
-                />
-              ),
-          )}
-        </Flex>
-      </Flex>
-      <Flex height="80" show="s"></Flex>
-    </Flex>
+    <footer className="dm-footer">
+      <div className="dm-wrap">
+        <div className="dm-rule" aria-hidden="true" />
+        <div className="dm-footer__inner">
+          <span className="dm-mono">
+            © {currentYear} / {person.name}
+          </span>
+          <div className="dm-footer__social">
+            {social.map(
+              (item) =>
+                item.link && (
+                  <a
+                    key={item.name}
+                    href={item.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={item.name}
+                    title={item.name}
+                    className="dm-icon-btn"
+                  >
+                    <DmIcon name={item.icon as DmIconName} />
+                  </a>
+                ),
+            )}
+          </div>
+        </div>
+      </div>
+    </footer>
   );
 };

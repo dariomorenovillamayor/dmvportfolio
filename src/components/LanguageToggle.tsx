@@ -1,36 +1,40 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { ToggleButton, Flex } from "@once-ui-system/core";
+import React from "react";
 
 interface LanguageToggleProps {
   language: string;
   setLanguage: (language: string) => void;
 }
 
+const LANGS = ["es", "en"] as const;
+
 export const LanguageToggle: React.FC<LanguageToggleProps> = ({ language, setLanguage }) => {
-  const handleLanguageChange = (lang: string) => {
-    setLanguage(lang);
+  const change = (lang: string) => {
+    if (lang === language) return;
+    const root = document.documentElement;
+    root.classList.remove("dm-lang-swap");
+    void root.offsetWidth;
+    root.classList.add("dm-lang-swap");
+    window.setTimeout(() => setLanguage(lang), 120);
+    window.setTimeout(() => root.classList.remove("dm-lang-swap"), 400);
   };
 
+  const i = Math.max(0, LANGS.indexOf(language as (typeof LANGS)[number]));
+
   return (
-    <Flex gap="4" vertical="center">
-      <ToggleButton
-        onClick={() => handleLanguageChange("es")}
-        data-active={language === "es"}
-        variant="ghost"
-        size="s"
-      >
-        ES
-      </ToggleButton>
-      <ToggleButton
-        onClick={() => handleLanguageChange("en")}
-        data-active={language === "en"}
-        variant="ghost"
-        size="s"
-      >
-        EN
-      </ToggleButton>
-    </Flex>
+    <div
+      className="dm-seg"
+      role="group"
+      aria-label="Language"
+      style={{ ["--segs" as string]: LANGS.length, ["--i" as string]: i }}
+    >
+      <span className="dm-seg__thumb" aria-hidden="true" />
+      {LANGS.map((lang) => (
+        <button key={lang} type="button" aria-pressed={language === lang} onClick={() => change(lang)}>
+          {lang}
+        </button>
+      ))}
+    </div>
   );
-}; 
+};

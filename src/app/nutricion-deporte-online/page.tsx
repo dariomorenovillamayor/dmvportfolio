@@ -1,19 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  Flex,
-  Column,
-  Heading,
-  Text,
-  Card,
-  Button,
-  Icon,
-  Grid,
-  Tag,
-  Line
-} from "@once-ui-system/core";
-import { CursorEffect, Footer, LanguageToggle, ThemeToggle, useContact } from "@/components";
+import { useContact } from "@/components";
+import { serviceMeta } from "@/components/ui/services";
+import { ListingHero, Tabs, Listing, Block, Includes, Checks, PlanColumns, BookingCard, InfoCard, BookBar, Disclosure, Pulls, Closing } from "@/components/ui/Listing";
 import { getContent } from "../../resources/content";
 import { useLanguage } from "@/components/LanguageProvider";
 import { translations } from "../../resources/translations";
@@ -167,133 +157,88 @@ export default function NutricionDeporteOnlinePage() {
   const currentPageContent = content[language as keyof typeof content];
   const t = translations[language as 'es' | 'en'] || translations.es;
 
+  const es = language === 'es';
+
+  const [plan, setPlan] = useState(0);
+  const contact = () => openContact('nutricion-deporte');
+  const contactLabel = es ? 'Contactar' : 'Contact';
+  const monthlyLabel = es ? 'por mes' : 'per month';
+  const deltaLabel = es ? 'Mejorado en este plan' : 'Upgraded in this plan';
+  const selectedPlan = currentPageContent.plans[plan];
+
+  const booking = (
+    <BookingCard
+      plans={currentPageContent.plans}
+      selected={plan}
+      onSelect={setPlan}
+      monthlyLabel={monthlyLabel}
+      ctaLabel={contactLabel}
+      onContact={contact}
+      deltaLabel={deltaLabel}
+    />
+  );
+
   return (
     <>
-      <CursorEffect />
-      <Flex as="main" horizontal="center" fillWidth>
-        <div className="main-container" style={{ maxWidth: '1100px', margin: '0 auto', width: '100%' }}>
-          <Column gap="xl" paddingY="40" horizontal="center" style={{ width: '100%' }}>
-            {/* Header */}
-            <Column gap="l" horizontal="center" style={{ textAlign: 'center' }}>
-              <Heading variant="display-strong-xl">{currentPageContent.title}</Heading>
-              <Text variant="display-default-l" onBackground="neutral-weak">{currentPageContent.subtitle}</Text>
-              <Text variant="body-default-l" onBackground="neutral-weak" wrap="balance" style={{ maxWidth: '800px', margin: '0 auto' }}>
-                {currentPageContent.description}
-              </Text>
-            </Column>
-
-            {/* Benefits */}
-            <Card padding="xl" radius="l" border="neutral-alpha-weak" background="neutral-alpha-weak" className="service-card" style={{ maxWidth: '600px', margin: '0 auto', width: '100%' }}>
-              <Column gap="l">
-                <Heading variant="display-strong-m" style={{ textAlign: 'center' }}>{language === 'es' ? '¿Qué incluye este plan?' : 'What does this plan include?'}</Heading>
-                <Grid columns="2" mobileColumns="1" gap="l">
-                  {currentPageContent.benefits.map((benefit, index) => {
-                    const emojis = [
-                      '⚖️', // Health/Body composition
-                      '💪', // Muscle
-                      '🧑‍⚕️', // Coaching
-                      '📋', // Protocol
-                    ];
-                    const emoji = emojis[index % emojis.length];
-                    return (
-                      <Flex key={index} gap="s" vertical="center">
-                        <span style={{ fontSize: '2.5em', marginRight: '6px' }}>{emoji}</span>
-                        <Text variant="body-default-m" onBackground="neutral-weak" style={{ fontWeight: 600 }}>{benefit}</Text>
-                      </Flex>
-                    );
-                  })}
-                </Grid>
-              </Column>
-            </Card>
-
-            {/* Plans Section */}
-            <Grid columns="2" mobileColumns="1" gap="xl" style={{ width: '100%', justifyContent: 'center', margin: '0 auto', maxWidth: '1000px' }}>
-              {currentPageContent.plans.map((plan, idx) => (
-                <Card key={idx} padding="xl" radius="l" border="neutral-alpha-weak" background="neutral-alpha-weak" className="service-card" style={{ minHeight: '320px', minWidth: '320px', maxWidth: '480px', width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', margin: '0 auto' }}>
-                  <Column gap="m" horizontal="center" style={{ width: '100%' }}>
-                    <Heading variant="heading-strong-xl" style={{ textAlign: 'center', marginBottom: '8px', width: '100%' }}>{plan.title}</Heading>
-                    <Text variant="display-default-l" style={{ textAlign: 'center', color: 'var(--brand-600)', fontWeight: 700 }}>{plan.price} <span style={{ fontWeight: 400, color: 'var(--neutral-600)' }}>/ {plan.period}</span></Text>
-                    <Text variant="body-default-l" style={{ textAlign: 'center', color: 'var(--neutral-600)', fontWeight: 600 }}>({plan.monthlyPrice} {language === 'es' ? 'por mes' : 'per month'})</Text>
-                    <Column gap="s" style={{ marginTop: '16px', width: '100%' }}>
-                      {plan.features.map((feature, fidx) => (
-                        <Flex key={fidx} gap="s" vertical="center" style={{ width: '100%' }}>
-                          <Text variant="body-default-s" onBackground="neutral-weak" style={{ flexShrink: 0, width: '12px' }}>•</Text>
-                          <Text variant="body-default-s" onBackground="neutral-weak" style={{ lineHeight: '1.4', width: '100%', fontWeight: 600 }}>{feature}</Text>
-                        </Flex>
-                      ))}
-                    </Column>
-                  </Column>
-                </Card>
-              ))}
-            </Grid>
-
-            {/* Detailed Services */}
-            <Column gap="l" style={{ width: '100%', maxWidth: '1000px', margin: '0 auto' }}>
-              <Heading variant="display-strong-m" style={{ textAlign: 'center' }}>{language === 'es' ? 'Servicios Detallados' : 'Detailed Services'}</Heading>
-              <Grid columns="2" mobileColumns="1" gap="xl">
-                {currentPageContent.details.map((detail, index) => {
-                  const emojis = [
-                    '⚖️', // Body composition
-                    '📋', // Protocol
-                    '🏃‍♂️', // Activity
-                    '🧑‍⚕️', // Coaching
-                  ];
-                  const emoji = emojis[index % emojis.length];
-                  return (
-                    <Card key={index} padding="xl" radius="l" border="neutral-alpha-weak" background="neutral-alpha-weak" className="service-card" style={{ minHeight: '220px', width: '100%', maxWidth: '480px', margin: '0 auto' }}>
-                      <Column gap="m">
-                        <Flex gap="s" vertical="center">
-                          <span style={{ fontSize: '2.5em', marginRight: '6px' }}>{emoji}</span>
-                          <Heading variant="heading-strong-m" style={{ fontWeight: 600 }}>{detail.title}</Heading>
-                        </Flex>
-                        <Text variant="body-default-m" onBackground="neutral-weak">{detail.description}</Text>
-                      </Column>
-                    </Card>
-                  );
-                })}
-              </Grid>
-            </Column>
-
-            {/* Commitment Section */}
-            <Card padding="xl" radius="l" border="neutral-alpha-weak" background="neutral-alpha-weak">
-              <Column gap="l">
-                <Text variant="body-default-l" onBackground="neutral-weak" wrap="balance">{currentPageContent.commitment}</Text>
-                <Text variant="body-default-l" onBackground="neutral-weak" wrap="balance">{currentPageContent.personalization}</Text>
-                <Text variant="body-default-l" onBackground="neutral-weak" wrap="balance">{currentPageContent.support}</Text>
-                <Text variant="display-strong-m" onBackground="brand-weak" style={{ textAlign: 'center' }}>{currentPageContent.cta}</Text>
-              </Column>
-            </Card>
-
-            {/* Contact CTA */}
-            <Card padding="xl" radius="l" border="brand-alpha-medium" background="brand-weak">
-              <Column gap="l" horizontal="center">
-                <Heading variant="display-strong-m" style={{ textAlign: 'center' }}>{t.sportsCtaTitle}</Heading>
-                <Text variant="body-default-l" onBackground="neutral-weak" style={{ textAlign: 'center' }} wrap="balance">
-                  {t.sportsCtaSubtitle}
-                </Text>
-                <Flex gap="m" wrap>
-                  <Button
-                    onClick={() => openContact('nutricion-deporte')}
-                    variant="primary"
-                    size="l"
-                    prefixIcon="email"
-                  >
-                    {t.contactButton}
-                  </Button>
-                  <Button
-                    href="/"
-                    variant="secondary"
-                    size="l"
-                    prefixIcon="arrowLeft"
-                  >
-                    {t.backButton}
-                  </Button>
-                </Flex>
-              </Column>
-            </Card>
-          </Column>
-        </div>
-      </Flex>
+      <ListingHero
+        title={currentPageContent.title}
+        subtitle={currentPageContent.subtitle}
+        description={currentPageContent.description}
+        homeLabel={es ? 'Inicio' : 'Home'}
+        meta={serviceMeta[1]}
+      />
+      <Tabs
+        meta={serviceMeta[1]}
+        items={[
+          { id: 'incluye', label: es ? 'Incluye' : 'Includes' },
+          { id: 'planes', label: es ? 'Planes' : 'Plans' },
+          { id: 'detalles', label: es ? 'Detalles' : 'Details' },
+          { id: 'compromiso', label: es ? 'Compromiso' : 'Commitment' },
+        ]}
+      />
+      <Listing
+        aside={booking}
+      >
+        <Block id="incluye" index={1} label={es ? 'Incluye' : 'Includes'} title={es ? '¿Qué incluye este plan?' : 'What does this plan include?'}>
+          <Includes items={currentPageContent.benefits} icons={['scales', 'barbell', 'user', 'clipboard']} />
+        </Block>
+        <Block id="planes" index={2} label={es ? 'Planes' : 'Plans'}>
+          <PlanColumns plans={currentPageContent.plans} selected={plan} onSelect={setPlan} monthlyLabel={monthlyLabel} deltaLabel={deltaLabel} />
+        </Block>
+        <Block id="detalles" index={3} label={es ? 'Detalles' : 'Details'} title={es ? 'Servicios Detallados' : 'Detailed Services'}>
+          <Disclosure
+            items={currentPageContent.details.map((d) => ({ title: d.title, body: <p className="dm-text">{d.description}</p> }))}
+          />
+        </Block>
+        <Block id="compromiso" index={4} label={es ? 'Compromiso' : 'Commitment'}>
+          <Pulls
+            items={[
+              { label: es ? 'Compromiso' : 'Commitment', text: currentPageContent.commitment },
+              { label: es ? 'Personalización' : 'Personalization', text: currentPageContent.personalization },
+              { label: es ? 'Soporte' : 'Support', text: currentPageContent.support },
+            ]}
+          />
+        </Block>
+      </Listing>
+      <BookBar
+        primary={selectedPlan.price}
+        secondary={`${selectedPlan.monthlyPrice} ${monthlyLabel} · ${selectedPlan.period}`}
+        ctaLabel={contactLabel}
+        onContact={contact}
+        href="#planes"
+        sheet={booking}
+        sheetLabel={es ? 'Planes' : 'Plans'}
+      />
+      <Closing
+        index={5}
+        label={es ? 'Contacto' : 'Contact'}
+        statement={currentPageContent.cta}
+        title={t.sportsCtaTitle}
+        subtitle={t.sportsCtaSubtitle}
+        contactLabel={t.contactButton}
+        backLabel={t.backButton}
+        onContact={contact}
+      />
     </>
   );
-} 
+}

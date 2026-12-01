@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Button, Column, Flex, Heading, Input, Text, Textarea } from "@once-ui-system/core";
+import { DmIcon } from "./ui/icons";
 import { useLanguage } from "@/components/LanguageProvider";
+import { person } from "@/resources";
 
 interface ContactFormProps {
   service?: string;
@@ -160,139 +161,109 @@ export const ContactForm = ({ service, onClose }: ContactFormProps) => {
 
   if (isSubmitted) {
     return (
-      <Column gap="l" horizontal="center" style={{
-        textAlign: "center",
-        background: "rgba(255,255,255,0.85)",
-        borderRadius: 24,
-        padding: "2rem 1.5rem",
-        boxShadow: "0 4px 32px rgba(0,0,0,0.08)",
-        maxWidth: 420,
-        margin: "0 auto"
-      }}>
-        <Heading variant="display-strong-m" style={{ color: "var(--brand-600)", fontSize: "2rem", marginBottom: 16 }}>
-          {t.successTitle}
-        </Heading>
-        <Text variant="body-default-l" onBackground="neutral-weak" style={{ fontSize: "1.1rem" }}>
-          {t.successText}
-        </Text>
-      </Column>
+      <div className="dm-success" role="status">
+        <span className="dm-icon-tile dm-icon-tile--l">
+          <DmIcon name="seal" />
+        </span>
+        <h2 className="dm-h2" id="contact-form-title">{t.successTitle}</h2>
+        <p className="dm-text">{t.successText}</p>
+      </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ width: "100%" }}>
-      <Column gap="xl" style={{ background: "rgba(255,255,255,0.85)", borderRadius: 24, padding: "2rem 1.5rem", boxShadow: "0 4px 32px rgba(0,0,0,0.08)", maxWidth: 420, margin: "0 auto" }}>
-        <Column gap="m" horizontal="center">
-          <Heading variant="display-strong-m" style={{ textAlign: "center", fontSize: "2rem" }}>
-            {t.title}
-          </Heading>
-          <Text variant="body-default-m" onBackground="neutral-weak" style={{ textAlign: "center", fontSize: "1.1rem" }}>
-            {t.subtitle}
-          </Text>
-        </Column>
+    <form onSubmit={handleSubmit} className="dm-form" noValidate>
+      <div className="dm-form__head">
+        <span className="dm-kicker">{person.name}</span>
+        <h2 className="dm-h2" id="contact-form-title">{t.title}</h2>
+        <p className="dm-text">{t.subtitle}</p>
+      </div>
 
-        <Column gap="l">
-          <Input
-            id="contact-name"
-            label={t.name}
-            value={formData.name}
-            onChange={(e) => handleInputChange("name", e.target.value)}
-            errorMessage={errors.name}
-            required
-            style={{ fontSize: "1.1rem", height: 48, padding: "0 16px", lineHeight: "48px", boxSizing: "border-box" }}
-          />
+      <div className="dm-field">
+        <label htmlFor="contact-name">{t.name} *</label>
+        <input
+          id="contact-name"
+          className="dm-input"
+          placeholder={t.namePlaceholder}
+          autoComplete="name"
+          value={formData.name}
+          onChange={(e) => handleInputChange("name", e.target.value)}
+          aria-invalid={!!errors.name}
+          aria-describedby={errors.name ? "contact-name-error" : undefined}
+          required
+        />
+        {errors.name && <span id="contact-name-error" className="dm-field__error">{errors.name}</span>}
+      </div>
 
-          <Input
-            id="contact-email"
-            label={t.email}
-            type="email"
-            value={formData.email}
-            onChange={(e) => handleInputChange("email", e.target.value)}
-            errorMessage={errors.email}
-            required
-            style={{ fontSize: "1.1rem", height: 48, padding: "0 16px", lineHeight: "48px", boxSizing: "border-box" }}
-          />
+      <div className="dm-field">
+        <label htmlFor="contact-email">{t.email} *</label>
+        <input
+          id="contact-email"
+          className="dm-input"
+          type="email"
+          placeholder={t.emailPlaceholder}
+          autoComplete="email"
+          value={formData.email}
+          onChange={(e) => handleInputChange("email", e.target.value)}
+          aria-invalid={!!errors.email}
+          aria-describedby={errors.email ? "contact-email-error" : undefined}
+          required
+        />
+        {errors.email && <span id="contact-email-error" className="dm-field__error">{errors.email}</span>}
+      </div>
 
-          <Column gap="s">
-            <Text variant="body-default-s" onBackground="neutral-weak" style={{ fontWeight: 500, fontSize: "1.1rem" }}>
-              {t.service} *
-            </Text>
-            <select
-              value={formData.service}
-              onChange={(e) => handleInputChange("service", e.target.value)}
-              required
-              style={{
-                width: "100%",
-                padding: "14px 16px",
-                borderRadius: "8px",
-                border: errors.service ? "1.5px solid var(--danger-500)" : "1.5px solid var(--neutral-alpha-medium)",
-                backgroundColor: "var(--surface-background)",
-                color: "var(--neutral-on-background)",
-                fontSize: "1.1rem",
-                outline: "none",
-                transition: "border-color 0.2s ease",
-                marginBottom: errors.service ? 0 : 12,
-              }}
-            >
-              <option value="" disabled hidden>
-                {t.servicePlaceholder}
-              </option>
-              {t.services.map((service) => (
-                <option key={service.value} value={service.value}>
-                  {service.label}
-                </option>
-              ))}
-            </select>
-            {errors.service && (
-              <Text variant="body-default-s" onBackground="danger-weak" style={{ marginTop: "4px" }}>
-                {errors.service}
-              </Text>
-            )}
-          </Column>
+      <div className="dm-field">
+        <label htmlFor="contact-service">{t.service} *</label>
+        <select
+          id="contact-service"
+          className="dm-input"
+          value={formData.service}
+          onChange={(e) => handleInputChange("service", e.target.value)}
+          aria-invalid={!!errors.service}
+          required
+        >
+          <option value="" disabled hidden>
+            {t.servicePlaceholder}
+          </option>
+          {t.services.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+        {errors.service && <span className="dm-field__error">{errors.service}</span>}
+      </div>
 
-          <Textarea
-            id="contact-message"
-            label={t.message}
-            placeholder={t.messagePlaceholder}
-            value={formData.message}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputChange("message", e.target.value)}
-            errorMessage={errors.message}
-            rows={4}
-            required
-            style={{ fontSize: "1.1rem", padding: "14px 16px" }}
-          />
-        </Column>
+      <div className="dm-field">
+        <label htmlFor="contact-message">{t.message} *</label>
+        <textarea
+          id="contact-message"
+          className="dm-input"
+          placeholder={t.messagePlaceholder}
+          value={formData.message}
+          onChange={(e) => handleInputChange("message", e.target.value)}
+          aria-invalid={!!errors.message}
+          rows={4}
+          required
+        />
+        {errors.message && <span className="dm-field__error">{errors.message}</span>}
+      </div>
 
-        {errors.submit && (
-          <Text variant="body-default-s" onBackground="danger-weak" style={{ textAlign: "center", marginTop: "8px", fontWeight: 600 }}>
-            {errors.submit}
-          </Text>
-        )}
+      {errors.submit && (
+        <p className="dm-field__error" role="alert" style={{ textAlign: "center", margin: 0 }}>
+          {errors.submit}
+        </p>
+      )}
 
-        <Flex gap="m" wrap style={{ marginTop: 8 }}>
-          <Button
-            type="submit"
-            variant="primary"
-            size="l"
-            fillWidth
-            disabled={isSubmitting}
-            prefixIcon={isSubmitting ? "loading" : "send"}
-            style={{ fontSize: "1.15rem", fontWeight: 700, padding: "1.1rem 0" }}
-          >
-            {isSubmitting ? t.submitting : t.submit}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="l"
-            onClick={onClose}
-            disabled={isSubmitting}
-            style={{ fontSize: "1.1rem", padding: "1.1rem 0" }}
-          >
-            {t.cancel}
-          </Button>
-        </Flex>
-      </Column>
+      <div className="dm-form__actions">
+        <button type="submit" className="dm-btn dm-btn--primary dm-btn--lg" disabled={isSubmitting}>
+          {isSubmitting ? <span className="dm-spinner" aria-hidden="true" /> : <DmIcon name="send" />}
+          {isSubmitting ? t.submitting : t.submit}
+        </button>
+        <button type="button" className="dm-btn dm-btn--ghost dm-btn--lg" onClick={onClose} disabled={isSubmitting}>
+          {t.cancel}
+        </button>
+      </div>
     </form>
   );
-}; 
+};
