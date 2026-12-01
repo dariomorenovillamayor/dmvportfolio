@@ -1,19 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  Flex,
-  Column,
-  Heading,
-  Text,
-  Card,
-  Button,
-  Icon,
-  Grid,
-  Tag,
-  Line
-} from "@once-ui-system/core";
-import { CursorEffect, Footer, LanguageToggle, ThemeToggle, useContact } from "@/components";
+import { useContact } from "@/components";
+import { serviceMeta } from "@/components/ui/services";
+import { ListingHero, Tabs, Listing, Block, Includes, Checks, PlanColumns, BookingCard, InfoCard, BookBar, Disclosure, Pulls, Closing } from "@/components/ui/Listing";
 import { getContent } from "../../resources/content";
 import { useLanguage } from "@/components/LanguageProvider";
 import { translations } from "../../resources/translations";
@@ -135,120 +125,80 @@ export default function TalleresGrupalesPage() {
   const currentPageContent = content[language as keyof typeof content];
   const t = translations[language as 'es' | 'en'] || translations.es;
 
+  const es = language === 'es';
+
+  const workshopIcons = ['baby', 'student', 'briefcase', 'lotus', 'user'] as const;
+
+  const contact = () => openContact('talleres-grupales');
+
   return (
     <>
-      <CursorEffect />
-      <Flex as="main" horizontal="center" fillWidth>
-        <div className="main-container" style={{ maxWidth: '1100px', margin: '0 auto', width: '100%' }}>
-          <Column gap="xl" paddingY="40" horizontal="center" style={{ width: '100%' }}>
-            {/* Header */}
-            <Column gap="l" horizontal="center" style={{ textAlign: 'center' }}>
-              <Heading variant="display-strong-xl">{currentPageContent.title}</Heading>
-              <Text variant="display-default-l" onBackground="neutral-weak">{currentPageContent.subtitle}</Text>
-              <Text variant="body-default-l" onBackground="neutral-weak" wrap="balance" style={{ maxWidth: '800px', margin: '0 auto' }}>
-                {currentPageContent.description}
-              </Text>
-            </Column>
-
-            {/* Benefits */}
-            <Card padding="xl" radius="l" border="neutral-alpha-weak" background="neutral-alpha-weak" className="service-card" style={{ maxWidth: '600px', margin: '0 auto', width: '100%' }}>
-              <Column gap="l">
-                <Heading variant="display-strong-m" style={{ textAlign: 'center' }}>{language === 'es' ? 'Tipos de Talleres' : 'Workshop Types'}</Heading>
-                <Grid columns="2" mobileColumns="1" gap="l">
-                  {currentPageContent.benefits.map((benefit, index) => {
-                    const emojis = [
-                      '👶', // Pediatric
-                      '🧑‍🎓', // Adolescent
-                      '🧑‍💼', // Adult
-                      '👩‍🦳', // Menopause/Andropause
-                      '🧓', // Senior
-                    ];
-                    const emoji = emojis[index % emojis.length];
-                    return (
-                      <Flex key={index} gap="s" vertical="center">
-                        <span style={{ fontSize: '2.5em', marginRight: '6px' }}>{emoji}</span>
-                        <Text variant="body-default-m" onBackground="neutral-weak" style={{ fontWeight: 600 }}>{benefit}</Text>
-                      </Flex>
-                    );
-                  })}
-                </Grid>
-              </Column>
-            </Card>
-
-            {/* Workshops Details */}
-            <Column gap="l" style={{ width: '100%', maxWidth: '1000px', margin: '0 auto' }}>
-              <Heading variant="display-strong-m" style={{ textAlign: 'center' }}>{language === 'es' ? 'Talleres Detallados' : 'Detailed Workshops'}</Heading>
-              <Grid columns="2" mobileColumns="1" gap="xl">
-                {currentPageContent.workshops.map((workshop, index) => {
-                  const emojis = [
-                    '👶', // Pediatric
-                    '🧑‍🎓', // Adolescent
-                    '🧑‍💼', // Adult
-                    '👩‍🦳', // Menopause/Andropause
-                    '🧓', // Senior
-                  ];
-                  const emoji = emojis[index % emojis.length];
-                  return (
-                    <Card key={index} padding="xl" radius="l" border="neutral-alpha-weak" background="neutral-alpha-weak" className="service-card">
-                      <Column gap="l">
-                        <Flex gap="s" vertical="center">
-                          <span style={{ fontSize: '2.5em', marginRight: '6px' }}>{emoji}</span>
-                          <Heading variant="display-strong-m" style={{ fontWeight: 600 }}>{workshop.title}</Heading>
-                        </Flex>
-                        <Column gap="m">
-                          <Column gap="s">
-                            <Text variant="heading-strong-m" onBackground="brand-weak">• Objetivos:</Text>
-                            <Text variant="body-default-m" onBackground="neutral-weak">{workshop.objectives}</Text>
-                          </Column>
-                          <Column gap="s">
-                            <Text variant="heading-strong-m" onBackground="brand-weak">• Contenidos clave:</Text>
-                            <Text variant="body-default-m" onBackground="neutral-weak">{workshop.contents}</Text>
-                          </Column>
-                          <Column gap="s">
-                            <Text variant="heading-strong-m" onBackground="brand-weak">• Metodología:</Text>
-                            <Text variant="body-default-m" onBackground="neutral-weak">{workshop.methodology}</Text>
-                          </Column>
-                        </Column>
-                      </Column>
-                    </Card>
-                  );
-                })}
-              </Grid>
-            </Column>
-
-            {/* Pricing */}
-            <Card padding="xl" radius="l" border="neutral-alpha-weak" background="neutral-alpha-weak">
-              <Column gap="l" horizontal="center">
-                <Heading variant="display-strong-m" style={{ textAlign: 'center' }}>{currentPageContent.pricing.title}</Heading>
-                <Text variant="body-default-l" onBackground="neutral-weak" wrap="balance" style={{ textAlign: 'center' }}>
-                  {currentPageContent.pricing.description}
-                </Text>
-                <Text variant="body-default-l" onBackground="neutral-weak" style={{ textAlign: 'center' }}>
-                  {currentPageContent.pricing.contact}
-                </Text>
-                <Flex gap="m" wrap>
-                  <Button
-                    onClick={() => openContact('talleres-grupales')}
-                    variant="primary"
-                    size="l"
-                    prefixIcon="email"
-                  >
-                    {t.contactButton}
-                  </Button>
-                  <Button
-                    href="/"
-                    variant="secondary"
-                    size="l"
-                    prefixIcon="arrowLeft"
-                  >
-                    {t.backButton}
-                  </Button>
-                </Flex>
-              </Column>
-            </Card>
-          </Column>
-        </div>
-      </Flex>
+      <ListingHero
+        title={currentPageContent.title}
+        subtitle={currentPageContent.subtitle}
+        description={currentPageContent.description}
+        homeLabel={es ? 'Inicio' : 'Home'}
+        meta={serviceMeta[2]}
+      />
+      <Tabs
+        meta={serviceMeta[2]}
+        items={[
+          { id: 'tipos', label: es ? 'Tipos' : 'Types' },
+          { id: 'talleres', label: es ? 'Talleres' : 'Workshops' },
+        ]}
+      />
+      <Listing
+        aside={
+          <InfoCard
+            label={currentPageContent.pricing.title}
+            lines={[currentPageContent.pricing.description, currentPageContent.pricing.contact]}
+            ctaLabel={t.contactButton}
+            onContact={contact}
+          />
+        }
+      >
+        <Block id="tipos" index={1} label={es ? 'Tipos' : 'Types'} title={es ? 'Tipos de Talleres' : 'Workshop Types'}>
+          <Includes items={currentPageContent.benefits} icons={[...workshopIcons]} />
+        </Block>
+        <Block id="talleres" index={2} label={es ? 'Talleres' : 'Workshops'} title={es ? 'Talleres Detallados' : 'Detailed Workshops'}>
+          <Disclosure
+            items={currentPageContent.workshops.map((w) => ({
+              title: w.title,
+              body: (
+                <dl className="dm-defs">
+                  <div>
+                    <dt className="dm-mono">{es ? 'Objetivos' : 'Objectives'}</dt>
+                    <dd>{w.objectives}</dd>
+                  </div>
+                  <div>
+                    <dt className="dm-mono">{es ? 'Contenidos clave' : 'Key contents'}</dt>
+                    <dd>{w.contents}</dd>
+                  </div>
+                  <div>
+                    <dt className="dm-mono">{es ? 'Metodología' : 'Methodology'}</dt>
+                    <dd>{w.methodology}</dd>
+                  </div>
+                </dl>
+              ),
+            }))}
+          />
+        </Block>
+      </Listing>
+      <BookBar
+        primary={currentPageContent.pricing.title}
+        secondary={currentPageContent.pricing.description}
+        ctaLabel={es ? 'Contactar' : 'Contact'}
+        onContact={contact}
+      />
+      <Closing
+        index={3}
+        label={es ? 'Contacto' : 'Contact'}
+        title={t.workshopsCtaTitle}
+        subtitle={t.workshopsCtaSubtitle}
+        contactLabel={t.contactButton}
+        backLabel={t.backButton}
+        onContact={contact}
+      />
     </>
   );
-} 
+}

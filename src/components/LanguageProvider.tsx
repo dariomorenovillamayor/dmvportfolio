@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 
 interface LanguageContextType {
   language: string;
@@ -15,14 +15,21 @@ const LanguageContext = createContext<LanguageContextType>({
 export const useLanguage = () => useContext(LanguageContext);
 
 export const LanguageProvider = ({ children }: { children: React.ReactNode }) => {
-  const [language, setLanguage] = useState(
-    typeof window !== "undefined"
-      ? localStorage.getItem("language") || "es"
-      : "es"
-  );
+  // Server and first client render always use "es" so hydration matches;
+  // the stored preference is applied right after mount.
+  const [language, setLanguage] = useState("es");
+  const loaded = useRef(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
+    const stored = localStorage.getItem("language");
+    if (stored && stored !== "es") setLanguage(stored);
+    loaded.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!loaded.current) return;
     localStorage.setItem("language", language);
+    document.documentElement.lang = language;
   }, [language]);
 
   return (
@@ -30,4 +37,4 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
       {children}
     </LanguageContext.Provider>
   );
-}; 
+};

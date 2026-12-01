@@ -24,31 +24,29 @@ const display = {
 const protectedRoutes = {};
 
 // Import and set font for each variant
-import { Inter } from "next/font/google";
+import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 
-const heading = Inter({
-  variable: "--font-heading",
+const heading = Newsreader({
+  variable: "--dm-font-serif",
+  subsets: ["latin"],
+  display: "swap",
+  style: ["italic"],
+  weight: ["400"],
+});
+
+const body = Geist({
+  variable: "--dm-font-sans",
   subsets: ["latin"],
   display: "swap",
 });
 
-const body = Inter({
-  variable: "--font-body",
+const code = Geist_Mono({
+  variable: "--dm-font-mono",
   subsets: ["latin"],
   display: "swap",
 });
 
-const label = Inter({
-  variable: "--font-label",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const code = Inter({
-  variable: "--font-code",
-  subsets: ["latin"],
-  display: "swap",
-});
+const label = body;
 
 const fonts = {
   heading: heading,
@@ -59,14 +57,14 @@ const fonts = {
 
 // default customization applied to the HTML in the main layout.tsx
 const style = {
-  theme: "system", // dark | light | system
-  neutral: "gray", // sand | gray | slate | custom
+  theme: "light", // dark | light | system
+  neutral: "sand", // sand | gray | slate | custom
   brand: "emerald", // blue | indigo | violet | magenta | pink | red | orange | yellow | moss | green | emerald | aqua | cyan | custom
-  accent: "red", // blue | indigo | violet | magenta | pink | red | orange | yellow | moss | green | emerald | aqua | cyan | custom
+  accent: "yellow", // blue | indigo | violet | magenta | pink | red | orange | yellow | moss | green | emerald | aqua | cyan | custom
   solid: "contrast", // color | contrast
   solidStyle: "flat", // flat | plastic
-  border: "playful", // rounded | playful | conservative
-  surface: "translucent", // filled | translucent
+  border: "conservative", // rounded | playful | conservative
+  surface: "filled", // filled | translucent
   transition: "all", // all | micro | macro
   scaling: "100" // 90 | 95 | 100 | 105 | 110
 };
@@ -96,11 +94,11 @@ const effects = {
     display: true,
     opacity: 'page-strong',
     x: '50%',
-    y: '50%',
-    width: '200%',
-    height: '200%',
-    tilt: '-20deg',
-    colorStart: 'brand',
+    y: '30%',
+    width: '150%',
+    height: '100%',
+    tilt: '-10deg',
+    colorStart: 'brand-background-strong',
     colorEnd: 'brand-weak',
   },
   dots: {

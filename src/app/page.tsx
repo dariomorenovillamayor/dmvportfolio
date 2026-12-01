@@ -1,368 +1,371 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import {
-  Avatar,
-  Button,
-  Card,
-  Column,
-  Flex,
-  Grid,
-  Heading,
-  Icon,
-  Text,
-  IconButton,
-  Tag,
-  Line
-} from "@once-ui-system/core";
-import { CursorEffect, Footer, LanguageToggle, ThemeToggle } from "@/components";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { getContent } from "../resources/content";
-import Link from 'next/link';
+import { translations } from "../resources/translations";
 import { useLanguage } from "@/components/LanguageProvider";
+import { useContact } from "@/components/ContactProvider";
+import { TimeDisplay } from "@/components/Header";
+import { DmIcon, Glyph, type DmIconName } from "@/components/ui/icons";
+import { cityFromTz, pad2, serviceMeta } from "@/components/ui/services";
 
-// Service icons mapping
-const serviceIcons: { [key: string]: string } = {
-  // Spanish services
-  "Salud, Prevención, Pérdida y Control de Peso": "shieldCheck",
-  "Nutrición Deportiva": "barbell",
-  "Talleres para Grupos": "users",
-  "Coaching Personal 1 a 1": "target",
-  // English services
-  "Health, Prevention, Weight Loss and Weight Control": "shieldCheck",
-  "Sports Nutrition": "barbell",
-  "Group Workshops": "users",
-  "1-on-1 Personal Coaching": "target",
-};
+type Service = { title: string; description: string; details?: string[] };
 
-// Service route mapping
-const serviceRoutes: { [key: string]: string } = {
-  // Spanish services
-  "Salud, Prevención, Pérdida y Control de Peso": "/salud-prevencion-control-peso",
-  "Nutrición Deportiva": "/nutricion-deporte-online",
-  "Coaching Personal 1 a 1": "/coaching-nutricional-personalizado",
-  "Talleres para Grupos": "/talleres-grupales-nutricion",
-  // English services
-  "Health, Prevention, Weight Loss and Weight Control": "/salud-prevencion-control-peso",
-  "Sports Nutrition": "/nutricion-deporte-online",
-  "1-on-1 Personal Coaching": "/coaching-nutricional-personalizado",
-  "Group Workshops": "/talleres-grupales-nutricion",
+const d = (ms: number) => ({ ["--d" as string]: `${ms}ms` }) as React.CSSProperties;
+
+/** Short, human readable handle for each social link */
+const handle = (link: string) => {
+  if (link.startsWith("mailto:")) return link.replace("mailto:", "");
+  try {
+    const url = new URL(link);
+    const last = decodeURIComponent(url.pathname.split("/").filter(Boolean).pop() ?? "");
+    if (url.hostname.includes("instagram")) return `@${last}`;
+    if (url.hostname.includes("linkedin")) return `in/${last}`;
+    return url.hostname;
+  } catch {
+    return link;
+  }
 };
 
 export default function Page() {
-  const { language, setLanguage } = useLanguage();
-  const [currentContent, setCurrentContent] = useState(getContent(language));
+  const { language } = useLanguage();
+  const { openContact } = useContact();
+  const es = language === "es";
+  const content = useMemo(() => getContent(language), [language]);
+  const { person, social, home, about } = content;
+  const t = translations[language as "es" | "en"] ?? translations.es;
+  const studies = t.about.studies;
+  const experience = t.about.experience;
+  const services: Service[] = about.services.services;
+
+  // Mobile services carousel: explicit prev/next + "n / total" for clarity
+  const indexRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const [slide, setSlide] = useState(0);
+  const [showDock, setShowDock] = useState(false);
 
   useEffect(() => {
-    setCurrentContent(getContent(language));
-  }, [language]);
+    const track = indexRef.current;
+    if (!track) return;
+    const cards = Array.from(track.children) as HTMLElement[];
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting && e.intersectionRatio > 0.6) setSlide(cards.indexOf(e.target as HTMLElement));
+        });
+      },
+      { root: track, threshold: [0.6] },
+    );
+    cards.forEach((c) => io.observe(c));
+    return () => io.disconnect();
+  }, [services.length]);
 
-  const { person, social, home, about, newsletter } = currentContent;
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero) return;
+    const io = new IntersectionObserver(([e]) => setShowDock(!e.isIntersecting), { threshold: 0.05 });
+    io.observe(hero);
+    return () => io.disconnect();
+  }, []);
+
+  const goTo = (i: number) => {
+    const track = indexRef.current;
+    const card = track?.children[i] as HTMLElement | undefined;
+    if (!track || !card) return;
+    track.scrollTo({ left: card.offsetLeft - track.offsetLeft, behavior: "smooth" });
+  };
 
   return (
     <>
-      <CursorEffect />
-      <Flex as="main" horizontal="center" fillWidth>
-        <div className="main-container">
-          <Grid columns="12" mobileColumns="1" paddingY="40" gap="xl" className="hero-section">
-            {/* Left Column (Sticky) - Avatar and Languages only */}
-            <Column data-col-span="4" gap="m" vertical="start" horizontal="end" className="sticky-column mobile-center">
-              <Avatar 
-                src={person.avatar} 
-                size="xl"
-                style={{
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.2), inset 0 0 0 3px rgba(255, 255, 255, 0.4), 0 0 20px rgba(134, 239, 172, 0.3)',
-                  transition: 'all 0.3s ease-in-out',
-                  cursor: 'pointer',
-                  animation: 'avatarPulse 3s ease-in-out infinite',
-                }}
-                onMouseEnter={(e: React.MouseEvent<HTMLDivElement>) => {
-                  e.currentTarget.style.transform = 'translateY(-8px) scale(1.05)';
-                  e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.25), inset 0 0 0 3px rgba(255, 255, 255, 0.6), 0 0 30px rgba(134, 239, 172, 0.5)';
-                }}
-                onMouseLeave={(e: React.MouseEvent<HTMLDivElement>) => {
-                  e.currentTarget.style.transform = 'translateY(0) scale(1)';
-                  e.currentTarget.style.boxShadow = '0 8px 24px rgba(0, 0, 0, 0.2), inset 0 0 0 3px rgba(255, 255, 255, 0.4), 0 0 20px rgba(134, 239, 172, 0.3)';
-                }}
-              />
-              {person.location && (
-                <Flex gap="s" vertical="center">
-                  <Icon name="globe" size="l" onBackground="danger-weak" />
-                  <Text>{person.location}</Text>
-                </Flex>
-              )}
+      {/* ================= HERO — specimen ================= */}
+      <section className="dm-hero" ref={heroRef}>
+        <div className="dm-wrap dm-hero__grid">
+          <div className="dm-hero__copy">
+            <div className="dm-readouts dm-mono dm-enter" suppressHydrationWarning>
+              <span className="dm-label" style={{ color: "var(--ink)" }}>
+                {person.role}
+              </span>
+              {person.location && <span>{cityFromTz(person.location)}</span>}
+              <span>
+                <TimeDisplay timeZone={person.location} />
+              </span>
               {person.languages.length > 0 && (
-                <Flex wrap gap="8">
-                  {person.languages.map((lang: string) => (
-                    <Tag key={lang} size="l">
-                      {lang}
-                    </Tag>
-                  ))}
-                </Flex>
+                <span className="dm-show-m">{person.languages.join(" / ")}</span>
               )}
-            </Column>
+            </div>
 
-            {/* Right Column (Scrollable) - All content */}
-            <Column data-col-span="8" gap="0" className="mobile-text-center">
-              {/* Name */}
-              <Heading variant="display-strong-l">{person.name}</Heading>
+            <h1 className="dm-display dm-hero__name">
+              <span className="dm-enter" style={d(80)}>
+                {person.firstName}
+              </span>
+              <span className="dm-enter" style={d(180)}>
+                {person.lastName}
+              </span>
+            </h1>
 
-              <Column gap="s" style={{ marginBottom: '32px' }}>
-                {/* Role */}
-                <Text variant="display-default-s" onBackground="neutral-weak">
-                  {person.role}
-                </Text>
+            <p className="dm-lead dm-enter" style={d(300)}>
+              {home.subline}
+            </p>
 
-                {/* Social Links */}
-                <Flex gap="s">
-                  {social.map((item) => (
-                    <Button
-                      key={item.name} 
-                      href={item.link}
-                      target="_blank"
-                      variant="secondary"
-                      prefixIcon={item.icon}
-                      style={{
-                        boxShadow: '0 6px 20px rgba(0, 0, 0, 0.15), inset 0 0 0 2px rgba(255, 255, 255, 0.3)',
-                        background: 'rgba(255, 255, 255, 0.25)',
-                        transition: 'all 0.3s ease-in-out',
-                      }}
-                      onMouseEnter={(e: React.MouseEvent<HTMLAnchorElement>) => {
-                        e.currentTarget.style.transform = 'translateY(-4px)';
-                        e.currentTarget.style.boxShadow = '0 12px 32px rgba(0, 0, 0, 0.2), inset 0 0 0 2px rgba(255, 255, 255, 0.5)';
-                        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.35)';
-                      }}
-                      onMouseLeave={(e: React.MouseEvent<HTMLAnchorElement>) => {
-                        e.currentTarget.style.transform = 'translateY(0)';
-                        e.currentTarget.style.boxShadow = '0 6px 20px rgba(0, 0, 0, 0.15), inset 0 0 0 2px rgba(255, 255, 255, 0.3)';
-                        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.25)';
-                      }}
-                    >
-                      {item.name}
-                    </Button>
-                  ))}
-                </Flex>
-              </Column>
-
-              {/* Biography */}
-              <Text
-                variant="body-default-xl"
-                onBackground="neutral-weak"
-                wrap="balance"
-                gap="l"
-                style={{
-                  marginBottom: '32px',
-                  maxWidth: '1200px',
-                  marginLeft: 'auto',
-                  marginRight: 'auto',
-                  display: 'inline-block',
-                  textAlign: 'left'
-                }}
-              >
-                {home.subline}
-              </Text>
-
-              {/* Services Section */}
+            <div className="dm-hero__actions dm-enter" style={d(420)}>
               {about.services.display && (
-                <Column fillWidth gap="l" id="services">
-                  <Flex
-                    gap="m"
-                    vertical="center"
-                    horizontal="center"
-                    style={{
-                      flexWrap: 'nowrap',
-                      alignItems: 'center',
-                      ...(typeof window !== 'undefined' && window.innerWidth <= 768
-                        ? { flexDirection: 'column', textAlign: 'center', gap: '0.5rem' }
-                        : {}),
-                    }}
-                  >
-                    <Icon name="heart" size="xl" onBackground="brand-weak" style={{ flexShrink: 0 }} />
-                    <Heading variant="display-strong-m" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                      {about.services.title}
-                    </Heading>
-                  </Flex>
-                  <Flex horizontal="center" fillWidth>
-                    <Grid
-                      columns="2"
-                      mobileColumns="1"
-                      tabletColumns="1"
-                      gap="xl"
-                      maxWidth="l"
-                      style={{
-                        width: '100%',
-                        maxWidth: 'var(--responsive-width-l)',
-                        margin: '0 auto',
-                        alignItems: 'stretch',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {about.services.services.map((service: { title: string; description: string; details?: string[] }, index: number) => {
-                        const route = serviceRoutes[service.title];
-                        const isClickable = !!route;
-                        const cardContent = (
-                          <Card
-                            key={index}
-                            id={service.title === "Coaching Personal 1 a 1" || service.title === "1-on-1 Personal Coaching" ? "coaching-personal-1-a-1" : undefined}
-                            padding="l"
-                            gap="l"
-                            radius="l"
-                            border="neutral-alpha-weak"
-                            background="neutral-alpha-weak"
-                            style={{
-                              cursor: isClickable ? 'pointer' : 'default',
-                              transition: 'all 0.3s ease-in-out',
-                              minHeight: typeof window !== 'undefined' && window.innerWidth <= 768 ? '320px' : '560px',
-                              maxHeight: typeof window !== 'undefined' && window.innerWidth <= 768 ? '380px' : '600px',
-                              width: '100%',
-                              maxWidth: '480px',
-                              minWidth: '320px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              boxSizing: 'border-box',
-                              overflow: 'hidden',
-                              padding: typeof window !== 'undefined' && window.innerWidth <= 768 ? '1.5rem 1rem 0.75rem 1rem' : undefined,
-                              ...(isClickable && {
-                                boxShadow: '0 6px 20px rgba(0, 0, 0, 0.15), inset 0 0 0 2px rgba(255, 255, 255, 0.3)',
-                                transform: 'translateY(0)',
-                                background: 'rgba(255, 255, 255, 0.25)',
-                              }),
-                            }}
-                            onMouseEnter={(e) => {
-                              if (isClickable) {
-                                e.currentTarget.style.transform = 'translateY(-8px)';
-                                e.currentTarget.style.boxShadow = '0 16px 40px rgba(0, 0, 0, 0.2), inset 0 0 0 2px rgba(255, 255, 255, 0.5)';
-                                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.35)';
-                              }
-                            }}
-                            onMouseLeave={(e) => {
-                              if (isClickable) {
-                                e.currentTarget.style.transform = 'translateY(0)';
-                                e.currentTarget.style.boxShadow = '0 6px 20px rgba(0, 0, 0, 0.15), inset 0 0 0 2px rgba(255, 255, 255, 0.3)';
-                                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.25)';
-                              }
-                            }}
-                          >
-                            <Column gap="m" vertical="center" horizontal="center" fillWidth style={{ height: '100%', justifyContent: 'flex-start', alignItems: 'center' }}>
-                              <Icon
-                                name={serviceIcons[service.title as keyof typeof serviceIcons] || "star"}
-                                size="xl"
-                                onBackground="brand-weak"
-                                style={{ marginTop: '8px' }}
-                              />
-                              <Column gap="m" horizontal="center" fillWidth style={{
-                                textAlign: 'center',
-                                alignItems: 'center',
-                                width: '100%',
-                              }}>
-                                <Heading 
-                                  variant="heading-strong-xl" 
-                                  style={{ 
-                                    textAlign: 'center',
-                                    lineHeight: '1.2',
-                                    marginBottom: 0,
-                                    whiteSpace: 'normal',
-                                    overflow: 'visible',
-                                    textOverflow: 'unset',
-                                    width: '100%'
-                                  }}
-                                >
-                                  {service.title}
-                                </Heading>
-                                <Text 
-                                  variant="body-default-m" 
-                                  onBackground="neutral-weak"
-                                  style={{ 
-                                    textAlign: 'center',
-                                    lineHeight: '1.5',
-                                    display: 'block',
-                                    WebkitLineClamp: 'unset',
-                                    WebkitBoxOrient: 'unset',
-                                    overflow: 'visible',
-                                    width: '100%'
-                                  }}
-                                >
-                                  {service.description}
-                                </Text>
-                                {service.details && (
-                                  <Column gap="s" className="card-details-list" style={{ width: '100%' }}>
-                                    {service.details.slice(0, 3).map((detail: string, detailIndex: number) => (
-                                      <Flex key={detailIndex} gap="s" vertical="center" style={{ width: '100%' }}>
-                                        <Text variant="body-default-s" onBackground="neutral-weak" style={{ flexShrink: 0, width: '12px' }}>•</Text>
-                                        <Text variant="body-default-s" onBackground="neutral-weak" style={{ lineHeight: '1.4', display: 'block', overflow: 'visible', width: '100%' }}>{detail}</Text>
-                                      </Flex>
-                                    ))}
-                                  </Column>
-                                )}
-                              </Column>
-                              {isClickable && (
-                                <Flex 
-                                  gap="s" 
-                                  vertical="center" 
-                                  horizontal="center" 
-                                  style={{ 
-                                    padding: '10px 16px',
-                                    backgroundColor: 'rgba(0, 0, 0, 0.05)',
-                                    borderRadius: 'var(--radius-m)',
-                                    marginTop: '16px',
-                                    marginBottom: '8px',
-                                    whiteSpace: 'nowrap',
-                                  }}
-                                >
-                                  <Text variant="body-default-m" style={{ fontSize: '13px', fontWeight: 600, color: 'rgba(0, 0, 0, 0.8)', whiteSpace: 'nowrap' }}>
-                                    {language === "es" ? "Haz clic para más información" : "Click for more information"}
-                                  </Text>
-                                  <Icon name="arrowRight" size="s" style={{ color: 'rgba(0, 0, 0, 0.8)' }} />
-                                </Flex>
-                              )}
-                            </Column>
-                          </Card>
-                        );
-                        return isClickable ? (
-                          <Link key={index} href={route} style={{ textDecoration: 'none', color: 'inherit', height: '100%', display: 'block' }}>
-                            {cardContent}
-                          </Link>
-                        ) : (
-                          cardContent
-                        );
-                      })}
-                    </Grid>
-                  </Flex>
-                  
-                  {/* FAQ Link */}
-                  <Flex horizontal="center" style={{ marginTop: '24px' }}>
-                    <Link href="/preguntas-frecuentes" style={{ textDecoration: 'none' }}>
-                      <Button
-                        variant="secondary"
-                        size="l"
-                        prefixIcon="help"
-                        style={{ 
-                          fontSize: '1.25rem', 
-                          padding: '20px 40px',
-                          boxShadow: '0 6px 20px rgba(0, 0, 0, 0.15), inset 0 0 0 2px rgba(255, 255, 255, 0.3)',
-                          background: 'rgba(255, 255, 255, 0.25)',
-                          transition: 'all 0.3s ease-in-out',
-                        }}
-                        onMouseEnter={(e: React.MouseEvent<HTMLAnchorElement>) => {
-                          e.currentTarget.style.transform = 'translateY(-6px)';
-                          e.currentTarget.style.boxShadow = '0 14px 36px rgba(0, 0, 0, 0.2), inset 0 0 0 2px rgba(255, 255, 255, 0.5)';
-                          e.currentTarget.style.background = 'rgba(255, 255, 255, 0.35)';
-                        }}
-                        onMouseLeave={(e: React.MouseEvent<HTMLAnchorElement>) => {
-                          e.currentTarget.style.transform = 'translateY(0)';
-                          e.currentTarget.style.boxShadow = '0 6px 20px rgba(0, 0, 0, 0.15), inset 0 0 0 2px rgba(255, 255, 255, 0.3)';
-                          e.currentTarget.style.background = 'rgba(255, 255, 255, 0.25)';
-                        }}
-                      >
-                        {language === "es" ? "Preguntas Frecuentes" : "FAQ"}
-                      </Button>
-                    </Link>
-                  </Flex>
-                </Column>
+                <a href="#services" className="dm-btn dm-btn--primary dm-btn--lg">
+                  {about.services.title}
+                  <DmIcon name="arrowDown" className="dm-arrow-d" />
+                </a>
               )}
-            </Column>
-          </Grid>
+              <div className="dm-socials">
+                {social.map((item) => (
+                  <a key={item.name} href={item.link} target="_blank" rel="noopener noreferrer" className="dm-link">
+                    <DmIcon name={item.icon as DmIconName} />
+                    {item.name}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <figure className="dm-scan" style={{ margin: 0 }}>
+            <span className="dm-scan__bracket dm-scan__bracket--tl" aria-hidden="true" />
+            <span className="dm-scan__bracket dm-scan__bracket--tr" aria-hidden="true" />
+            <span className="dm-scan__bracket dm-scan__bracket--bl" aria-hidden="true" />
+            <span className="dm-scan__bracket dm-scan__bracket--br" aria-hidden="true" />
+            <svg className="dm-scan__ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <rect className="dm-scan__seg dm-scan__seg--1" x="1" y="1" width="98" height="98" rx="1.5" pathLength="300" />
+              <rect className="dm-scan__seg dm-scan__seg--2" x="1" y="1" width="98" height="98" rx="1.5" pathLength="300" />
+              <rect className="dm-scan__seg dm-scan__seg--3" x="1" y="1" width="98" height="98" rx="1.5" pathLength="300" />
+            </svg>
+            <div className="dm-scan__img">
+              <Image
+                src={person.avatar}
+                alt={person.name}
+                fill
+                priority
+                sizes="(max-width: 768px) 40vw, 420px"
+              />
+            </div>
+            <span className="dm-scan__line" aria-hidden="true" />
+            {person.location && (
+              <figcaption className="dm-scan__read dm-scan__read--tl dm-mono">
+                <DmIcon name="pin" />
+                {cityFromTz(person.location)}
+              </figcaption>
+            )}
+            {person.languages.length > 0 && (
+              <span className="dm-scan__read dm-scan__read--br dm-mono">
+                <DmIcon name="translate" />
+                {person.languages.join(" / ")}
+              </span>
+            )}
+          </figure>
         </div>
-      </Flex>
+      </section>
+
+      {/* ================= SERVICES — index + matrix ================= */}
+      {about.services.display && (
+        <section className="dm-section dm-section--near" id="services">
+          <div className="dm-wrap">
+            <div className="dm-rule dm-rule--gap" aria-hidden="true" />
+            <div className="dm-section-head" data-reveal>
+              <span className="dm-label dm-mono">
+                <b>01</b>
+                {person.role}
+              </span>
+              <h2 className="dm-h2">{about.services.title}</h2>
+            </div>
+
+            <div className="dm-services">
+              <div
+                className="dm-index"
+                ref={indexRef}
+                role="region"
+                aria-roledescription={es ? "carrusel" : "carousel"}
+                aria-label={about.services.title}
+              >
+                {services.map((service, index) => {
+                  const meta = serviceMeta[index];
+                  return (
+                    <Link
+                      key={service.title}
+                      id={meta?.anchor}
+                      href={meta?.route ?? "/"}
+                      className="dm-row"
+                      aria-roledescription={es ? "diapositiva" : "slide"}
+                      data-reveal
+                      style={{ ...d(index * 70), ...(meta ? { ["--cat" as string]: meta.cat } : {}) }}
+                    >
+                      <span className="dm-row__idx dm-mono">{pad2(index + 1)}</span>
+                      <div className="dm-row__title">
+                        {meta && <Glyph name={meta.glyph} className="dm-row__glyph" />}
+                        <h3 className="dm-h3">{service.title}</h3>
+                      </div>
+                      <div className="dm-row__body">
+                        <p className="dm-text">{service.description}</p>
+                        {service.details && (
+                          <div className="dm-row__tags">
+                            {service.details.map((detail) => (
+                              <span key={detail} className="dm-tag">
+                                {detail}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <span className="dm-row__go" aria-hidden="true">
+                        <DmIcon name="arrowRight" />
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+              <div className="dm-carousel-ctl">
+                <button
+                  type="button"
+                  className="dm-icon-btn"
+                  aria-label={es ? "Servicio anterior" : "Previous service"}
+                  disabled={slide === 0}
+                  onClick={() => goTo(slide - 1)}
+                >
+                  <DmIcon name="arrowLeft" />
+                </button>
+                <span className="dm-mono" aria-live="polite">
+                  {pad2(slide + 1)} / {pad2(services.length)}
+                </span>
+                <button
+                  type="button"
+                  className="dm-icon-btn"
+                  aria-label={es ? "Siguiente servicio" : "Next service"}
+                  disabled={slide === services.length - 1}
+                  onClick={() => goTo(slide + 1)}
+                >
+                  <DmIcon name="arrowRight" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ================= DATASHEET ================= */}
+      <section className="dm-section dm-section--flush">
+        <div className="dm-wrap dm-sheetgrid">
+          <div className="dm-spec" data-reveal>
+            <div className="dm-colhead">
+              <span className="dm-label dm-mono">
+                <b>02</b>
+                {studies.title}
+              </span>
+              <span className="dm-mono" style={{ color: "var(--ink-3)" }}>
+                {pad2(studies.institutions.length)}
+              </span>
+            </div>
+            <div className="dm-spec__list">
+              {studies.institutions.map((inst: { name: string; description: string }, i: number) => (
+                <div key={inst.name} className="dm-spec__row">
+                  <span className="dm-mono">{pad2(i + 1)}</span>
+                  <h3 className="dm-h4">{inst.name}</h3>
+                  <p className="dm-text">{inst.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="dm-experience" data-reveal style={d(120)}>
+            <div className="dm-colhead">
+              <span className="dm-label dm-mono">
+                <b>03</b>
+                {experience.title}
+              </span>
+            </div>
+            <div className="dm-experience__body">
+              <p className="dm-quote">{experience.description}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= CLOSING CONSOLE (contact + FAQ) ================= */}
+      <section className="dm-section dm-section--flush">
+        <div className="dm-wrap">
+          <div className="dm-console" data-reveal>
+            <div className="dm-console__head">
+              <span className="dm-label dm-mono">
+                <b>04</b>
+                {person.name}
+              </span>
+              <h2 className="dm-h2">{es ? "Contactar con Darío" : "Contact Darío"}</h2>
+              <p className="dm-lead">
+                {es
+                  ? "Completa el formulario y te responderemos en breve"
+                  : "Fill out the form and we will get back to you soon"}
+              </p>
+            </div>
+            <div className="dm-console__panel dm-mono" suppressHydrationWarning>
+              <div>
+                <span>
+                  <span className="dm-pulse dm-pulse--static" aria-hidden="true" style={{ marginRight: 8 }} />
+                  {es ? "Ubicación" : "Location"}
+                </span>
+                <span>{cityFromTz(person.location)}</span>
+              </div>
+              <div>
+                <span>{es ? "Hora local" : "Local time"}</span>
+                <span>
+                  <TimeDisplay timeZone={person.location} />
+                </span>
+              </div>
+              <div>
+                <span>{es ? "Idiomas" : "Languages"}</span>
+                <span>{person.languages.join(" / ")}</span>
+              </div>
+              {social.map((item) => (
+                <div key={item.name}>
+                  <span>{item.name}</span>
+                  <a
+                    href={item.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: "none" }}
+                  >
+                    {handle(item.link)} ↗
+                  </a>
+                </div>
+              ))}
+            </div>
+            <div className="dm-console__actions">
+              <button type="button" className="dm-btn dm-btn--primary dm-btn--lg" onClick={() => openContact("consulta-general")}>
+                <DmIcon name="email" />
+                {es ? "Contactar" : "Contact"}
+              </button>
+              <Link href="/preguntas-frecuentes" className="dm-btn dm-btn--ghost dm-btn--lg">
+                <DmIcon name="question" />
+                {es ? "Preguntas Frecuentes" : "FAQ"}
+                <DmIcon name="arrowUpRight" className="dm-arrow-r" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Mobile thumb dock: appears once the hero leaves the screen */}
+      <div className={`dm-dock${showDock ? " is-on" : ""}`} aria-hidden={!showDock}>
+        {about.services.display && (
+          <a href="#services" className="dm-btn dm-btn--ghost" tabIndex={showDock ? 0 : -1}>
+            {about.services.title}
+          </a>
+        )}
+        <button
+          type="button"
+          className="dm-btn dm-btn--primary"
+          tabIndex={showDock ? 0 : -1}
+          onClick={() => openContact("consulta-general")}
+        >
+          <DmIcon name="email" />
+          {es ? "Contactar" : "Contact"}
+        </button>
+      </div>
     </>
   );
 }

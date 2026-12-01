@@ -4,7 +4,6 @@ export { RouteGuard } from "@/components/RouteGuard";
 export { Providers } from "@/components/Providers";
 export { ThemeToggle } from "@/components/ThemeToggle";
 export { LanguageToggle } from "@/components/LanguageToggle";
-export { CursorEffect } from "@/components/CursorEffect";
 export { LanguageProvider, useLanguage } from "@/components/LanguageProvider";
 
 // Other components
